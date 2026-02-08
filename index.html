@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PinkGlow Mood Color Check-In 🎨</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&family=Pacifico&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg1:#ffd6e7; --bg2:#fff0f7; --bg3:#f7d6ff;
+      --card:#ffffffcc; --card2:#fff7fbcc;
+      --ink:#4a2a3a; --muted:#7a4a62;
+      --hot:#ff4fa1; --hot2:#ff7bc0; --line:#ffb3d6;
+      --shadow: 0 18px 45px rgba(255, 79, 161, .18);
+      --shadow2: 0 10px 25px rgba(74, 42, 58, .12);
+      --radius: 26px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:"Quicksand", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(1100px 700px at 15% 10%, var(--bg2), transparent 62%),
+        radial-gradient(900px 600px at 85% 22%, var(--bg3), transparent 58%),
+        linear-gradient(140deg, var(--bg1), var(--bg2));
+      overflow-x:hidden;
+    }
+    body::before{
+      content:"";
+      position:fixed; inset:0;
+      pointer-events:none;
+      opacity:.12;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
+      mix-blend-mode:soft-light;
+    }
+
+    .floatLayer{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0}
+    .float{
+      position:absolute; bottom:-60px; left:var(--x,50%);
+      font-size:var(--s,18px); opacity:var(--o,.35);
+      filter: blur(var(--b,0px));
+      transform: translateY(0) rotate(var(--r,0deg));
+      animation: rise var(--d, 10s) linear infinite;
+      will-change: transform, opacity;
+    }
+    @keyframes rise{
+      0%{transform:translateY(0) translateX(0) rotate(var(--r)); opacity:0}
+      12%{opacity:var(--o)}
+      100%{transform:translateY(-120vh) translateX(var(--drift,60px)) rotate(calc(var(--r) + 120deg)); opacity:0}
+    }
+
+    .confetti{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:80}
+    .conf{
+      position:absolute; top:-30px; left:var(--x);
+      width: 10px; height: 18px; border-radius: 3px;
+      background: var(--c); opacity:.92;
+      transform: rotate(var(--rot));
+      animation: fall var(--t) ease-in forwards;
+      filter: drop-shadow(0 6px 10px rgba(255,79,161,.20));
+    }
+    @keyframes fall{
+      to{ top:110vh; transform: translateX(var(--dx)) rotate(calc(var(--rot) + 360deg)); opacity:0;}
+    }
+
+    .wrap{
+      min-height:100%;
+      display:flex; align-items:center; justify-content:center;
+      padding: clamp(18px, 3vw, 32px);
+      position:relative; z-index:2;
+    }
+    .container{width:min(1050px, 100%)}
+
+    header{text-align:center; margin-bottom:14px}
+    .logo{
+      font-family:"Pacifico", cursive;
+      font-size: clamp(30px, 4.2vw, 46px);
+      color:#ff2f97;
+      text-shadow: 0 10px 30px rgba(255, 79, 161, .22);
+      animation: floaty 3.8s ease-in-out infinite;
+      user-select:none;
+    }
+    .subtitle{
+      margin:8px 0 0;
+      color:var(--muted);
+      font-weight:700;
+      opacity:.95;
+    }
+    @keyframes floaty{0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)}}
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:18px;
+      align-items:start;
+    }
+    @media (max-width: 920px){ .grid{grid-template-columns:1fr} }
+
+    .card{
+      background: linear-gradient(180deg, var(--card), var(--card2));
+      border: 1px solid rgba(255, 179, 214, .75);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow), var(--shadow2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 18px;
+      position:relative;
+      overflow:hidden;
+      transform: translateY(10px);
+      opacity:0;
+      animation: popIn .75s cubic-bezier(.2,.9,.2,1) forwards;
+    }
+    @keyframes popIn{to{transform:translateY(0); opacity:1}}
+    .card::after{
+      content:"";
+      position:absolute; inset:-60px -60px auto auto;
+      width:190px; height:190px;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 79, 161, .24), transparent 62%);
+      transform: rotate(25deg);
+      pointer-events:none;
+    }
+
+    .row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding: 8px 12px;
+      border-radius:999px;
+      border:1px solid rgba(255,179,214,.9);
+      background: rgba(255,255,255,.72);
+      box-shadow: 0 8px 18px rgba(255,79,161,.12);
+      color:var(--muted);
+      font-weight:800;
+      font-size:13px;
+      user-select:none;
+    }
+    .dot{
+      width:10px; height:10px; border-radius:50%;
+      background: radial-gradient(circle at 30% 30%, #fff, var(--hot));
+      box-shadow: 0 0 0 5px rgba(255,79,161,.14);
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse{0%,100%{transform:scale(1); opacity:.95} 50%{transform:scale(1.15); opacity:.75}}
+
+    .toggle{
+      cursor:pointer;
+      border:none;
+      background: rgba(255,255,255,.78);
+      border: 1px solid rgba(255, 179, 214, .9);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-weight:800;
+      color: var(--muted);
+      box-shadow: 0 8px 18px rgba(255, 79, 161, .10);
+      transition: transform .15s ease, box-shadow .15s ease;
+      user-select:none;
+    }
+    .toggle:hover{transform:translateY(-1px); box-shadow:0 12px 24px rgba(255,79,161,.14)}
+    .toggle:active{transform:translateY(0)}
+
+    .panelTitle{
+      font-weight:900;
+      color:#ff2f97;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      margin: 0 0 10px;
+    }
+    .mini{
+      cursor:pointer;
+      border:none;
+      border-radius: 14px;
+      padding: 8px 10px;
+      font-weight: 900;
+      background: rgba(255,255,255,.75);
+      border: 1px solid rgba(255, 179, 214, .9);
+      color: var(--muted);
+      transition: transform .15s ease, background .2s ease;
+      user-select:none;
+    }
+    .mini:hover{transform:translateY(-1px); background:rgba(255,255,255,.9)}
+    .mini:active{transform:translateY(0)}
+
+    .moodCard{
+      margin-top:14px;
+      border-radius: 22px;
+      border: 1px dashed rgba(255,79,161,.40);
+      background: rgba(255,255,255,.62);
+      padding: 14px;
+    }
+
+    .palette{
+      display:grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap:14px;
+      align-items:stretch;
+    }
+    @media (max-width: 640px){ .palette{grid-template-columns:1fr} }
+
+    .swatch{
+      border-radius: 22px;
+      border: 1px solid rgba(255,179,214,.75);
+      box-shadow: 0 14px 30px rgba(255,79,161,.16);
+      min-height: 210px;
+      position:relative;
+      overflow:hidden;
+      background: linear-gradient(135deg, #ffb3d6, #ffe1f0, #f7b0ff);
+      transform: translateZ(0);
+    }
+    .swatch::after{
+      content:"";
+      position:absolute; inset:-30%;
+      background: conic-gradient(from 90deg, rgba(255,79,161,.0), rgba(255,79,161,.25), rgba(247,176,255,.25), rgba(255,79,161,.0));
+      filter: blur(16px);
+      opacity:.55;
+      animation: spin 10s linear infinite;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    .swatchLabel{
+      position:absolute;
+      inset:auto 12px 12px 12px;
+      background: rgba(255,255,255,.72);
+      border: 1px solid rgba(255,179,214,.85);
+      border-radius: 18px;
+      padding: 10px 12px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 10px 24px rgba(74,42,58,.10);
+    }
+    .swatchLabel b{display:block; font-size:16px}
+    .swatchLabel span{display:block; margin-top:3px; color:var(--muted); font-weight:800; font-size:12px}
+
+    .controls{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      justify-content:space-between;
+    }
+
+    .sliderWrap{
+      background: rgba(255,255,255,.72);
+      border: 1px solid rgba(255,179,214,.85);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 10px 24px rgba(74,42,58,.08);
+    }
+    .sliderTop{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      margin-bottom:10px;
+    }
+    .sliderTop .name{font-weight:900; color:#ff2f97}
+    .sliderTop .val{font-weight:900; color:var(--muted)}
+    input[type="range"]{
+      width:100%;
+      accent-color: var(--hot);
+    }
+    .chips{
+      display:flex; flex-wrap:wrap; gap:8px;
+      margin-top:10px;
+    }
+    .chip{
+      cursor:pointer;
+      border:none;
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-weight:900;
+      color: var(--muted);
+      background: rgba(255,255,255,.75);
+      border: 1px solid rgba(255,179,214,.9);
+      transition: transform .12s ease;
+      user-select:none;
+    }
+    .chip:hover{transform:translateY(-1px)}
+    .chip.active{
+      color:#fff;
+      background: linear-gradient(135deg, var(--hot), var(--hot2));
+      border-color: transparent;
+      box-shadow: 0 10px 22px rgba(255,79,161,.20);
+    }
+
+    .noteBox{
+      margin-top:12px;
+      background: rgba(255,255,255,.72);
+      border: 1px solid rgba(255,179,214,.85);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 10px 24px rgba(74,42,58,.08);
+    }
+    textarea{
+      width:100%;
+      min-height: 90px;
+      resize: vertical;
+      padding: 10px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,179,214,.85);
+      background: rgba(255,255,255,.82);
+      font: inherit;
+      font-weight:700;
+      color: var(--ink);
+      outline:none;
+    }
+
+    .actions{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-start; margin-top: 12px}
+    .btn{
+      cursor:pointer; border:none;
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-weight: 900;
+      letter-spacing:.2px;
+      color:#fff;
+      background: linear-gradient(135deg, var(--hot), var(--hot2));
+      box-shadow: 0 14px 30px rgba(255,79,161,.22);
+      transition: transform .16s ease, box-shadow .16s ease;
+      display:inline-flex; align-items:center; gap:10px;
+      user-select:none;
+      text-decoration:none;
+    }
+    .btn:hover{transform:translateY(-2px) scale(1.01); box-shadow:0 18px 40px rgba(255,79,161,.28)}
+    .btn:active{transform:translateY(0)}
+    .btn.secondary{
+      color:var(--ink);
+      background: rgba(255,255,255,.78);
+      border: 1px solid rgba(255,179,214,.9);
+      box-shadow: 0 10px 22px rgba(74,42,58,.10);
+    }
+    .btn.ghost{
+      color: var(--hot);
+      background: rgba(255,255,255,.25);
+      border: 1px solid rgba(255,79,161,.35);
+      box-shadow:none;
+    }
+
+    .list{
+      list-style:none; margin:0; padding:0;
+      display:flex; flex-direction:column; gap:10px;
+      max-height: 420px; overflow:auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,79,161,.35) transparent;
+    }
+    .list::-webkit-scrollbar{width:10px}
+    .list::-webkit-scrollbar-thumb{
+      background: rgba(255,79,161,.35);
+      border-radius: 999px;
+      border: 3px solid transparent;
+      background-clip: content-box;
+    }
+    .entry{
+      background: rgba(255,255,255,.70);
+      border: 1px solid rgba(255,179,214,.75);
+      border-radius: 18px;
+      padding: 10px 10px 10px 12px;
+      display:flex; gap:10px;
+      align-items:flex-start; justify-content:space-between;
+      transition: transform .14s ease;
+    }
+    .entry:hover{transform:translateY(-1px)}
+    .entry p{margin:0; font-weight:900; line-height:1.2; font-size:14px}
+    .entry small{display:block; margin-top:4px; color:var(--muted); font-weight:800; font-size:12px; opacity:.9}
+    .entryBtns{display:flex; gap:8px; flex:0 0 auto; margin-left:8px}
+    .dotchip{
+      display:inline-flex; align-items:center; gap:8px;
+      margin-top:6px;
+      font-weight:900;
+      color: var(--muted);
+      font-size:12px;
+    }
+    .colorDot{
+      width:10px; height:10px; border-radius:50%;
+      background: var(--c, #ff4fa1);
+      box-shadow: 0 0 0 5px rgba(255,79,161,.12);
+      flex:0 0 auto;
+    }
+
+    .footerNote{
+      text-align:center;
+      color:var(--muted);
+      font-weight:800;
+      font-size:12px;
+      opacity:.95;
+      margin-top: 10px;
+    }
+
+    #toast{
+      position:fixed; left:50%; bottom:22px;
+      transform:translateX(-50%);
+      padding:10px 14px;
+      border-radius:999px;
+      background:rgba(255,255,255,.82);
+      border:1px solid rgba(255,179,214,.95);
+      box-shadow:0 14px 30px rgba(255,79,161,.20);
+      color:rgba(74,42,58,.92);
+      font-weight:900;
+      z-index:99;
+      backdrop-filter: blur(10px);
+      opacity:0;
+      transition: opacity .2s ease, transform .2s ease;
+      pointer-events:none;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="floatLayer" id="floatLayer" aria-hidden="true"></div>
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <div class="container">
+      <header>
+        <div class="logo">PinkGlow</div>
+        <p class="subtitle">Mood Color Check-In 🎨 — name it softly, then let it move</p>
+      </header>
+
+      <main class="grid">
+        <!-- Main -->
+        <section class="card" aria-live="polite">
+          <div class="row">
+            <div class="pill"><span class="dot"></span><span id="todayLabel">Today</span></div>
+            <div class="row" style="justify-content:flex-end">
+              <button class="toggle" id="soundBtn" type="button" aria-pressed="true">🔊 Sound</button>
+              <button class="toggle" id="motionBtn" type="button" aria-pressed="true">💫 Motion</button>
+            </div>
+          </div>
+
+          <div class="moodCard">
+            <div class="panelTitle">
+              <span>🩷 How are you, really?</span>
+              <button class="mini" id="randomBtn" type="button" title="Random mood color">✨</button>
+            </div>
+
+            <div class="palette">
+              <div class="swatch" id="swatch">
+                <div class="swatchLabel">
+                  <b id="moodName">Soft okay</b>
+                  <span id="moodLine">You’re allowed to feel exactly this.</span>
+                </div>
+              </div>
+
+              <div class="controls">
+                <div class="sliderWrap">
+                  <div class="sliderTop">
+                    <div class="name">Intensity</div>
+                    <div class="val"><span id="intVal">50</span>/100</div>
+                  </div>
+                  <input id="intensity" type="range" min="0" max="100" value="50" />
+                  <div class="chips" id="chips"></div>
+                </div>
+
+                <div class="noteBox">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
+                    <div style="font-weight:900; color:#ff2f97;">One sentence</div>
+                    <button class="mini" id="fillNote" type="button" title="Generate a gentle sentence">🫧</button>
+                  </div>
+                  <textarea id="note" placeholder="Example: I feel anxious but I’m trying to be gentle with myself."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="btn" id="saveBtn" type="button">💗 Save check-in</button>
+              <button class="btn secondary" id="copyBtn" type="button">📋 Copy</button>
+              <button class="btn ghost" id="shareBtn" type="button">🔗 Copy link</button>
+            </div>
+
+            <div class="actions" style="margin-top:10px">
+              <a class="btn secondary" id="kofiLink" href="#" target="_blank" rel="noopener">☕ Support PinkGlow</a>
+              <a class="btn ghost" id="picksLink" href="#" target="_blank" rel="noopener">🛍️ Self-care picks</a>
+            </div>
+
+            <p class="footerNote">Tip: Safari → Share → Add to Home Screen so it feels like a real app 💗</p>
+          </div>
+        </section>
+
+        <!-- History -->
+        <aside style="display:flex; flex-direction:column; gap:18px;">
+          <section class="card">
+            <div class="panelTitle">
+              <span>📒 Mood history</span>
+              <button class="mini" id="clearAll" type="button" title="Clear history">🧹</button>
+            </div>
+            <ul class="list" id="history"></ul>
+            <p class="footerNote" id="empty">No check-ins yet — save one and you’ll see it here ✨</p>
+          </section>
+        </aside>
+      </main>
+
+      <div id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script>
+    // PinkGlow Mood Color Check-In 🎨
+    // Single-file HTML/CSS/JS. Saves history locally.
+
+    const STORAGE = {
+      history: "pinkglow_mood_history_v1",
+      settings: "pinkglow_mood_settings_v1"
+    };
+
+    const FLOAT_EMOJIS = ["💗","✨","💖","🫧","🎀","🌸","💞","⭐","🩷","🎨"];
+
+    const MOODS = [
+      { key:"soft_okay",   name:"Soft okay",   line:"You’re allowed to feel exactly this.", base:["#ffb3d6","#ffe1f0","#f7b0ff"] },
+      { key:"glowy",       name:"Glowy",       line:"This is you returning to yourself.",  base:["#ff6fb7","#ffd1e6","#fff0f7"] },
+      { key:"anxious",     name:"Anxious",     line:"Small breaths. Tiny safety.",        base:["#bda7ff","#ffd1e6","#fff0f7"] },
+      { key:"overwhelmed", name:"Overwhelmed", line:"One thing at a time. That’s enough.",base:["#ff9ad0","#f7b0ff","#ffe9f4"] },
+      { key:"sad",         name:"Tender",      line:"Be extra gentle with you.",         base:["#9cc7ff","#ffd1e6","#fff0f7"] },
+      { key:"angry",       name:"Hot",         line:"Your boundaries matter.",           base:["#ff4f6d","#ffb3d6","#ffe1f0"] },
+      { key:"tired",       name:"Sleepy",      line:"Rest is productive here.",          base:["#a7d7ff","#ffe1f0","#f7b0ff"] },
+      { key:"lonely",      name:"Quiet",       line:"You are still held.",               base:["#c9b7ff","#ffe1f0","#fff0f7"] },
+      { key:"hopeful",     name:"Hopeful",     line:"The light is coming back.",         base:["#ff7bc0","#fff0f7","#b7ffd6"] },
+      { key:"confident",   name:"Confident",   line:"Soft power looks good on you.",     base:["#ff4fa1","#ffd1e6","#ffeef6"] },
+    ];
+
+    const NOTE_STARTERS = [
+      "Right now I feel",
+      "Today my body feels",
+      "My mind is saying",
+      "I need",
+      "One thing I can do next is",
+      "A kind thought for me is"
+    ];
+
+    // DOM
+    const todayLabel = document.getElementById("todayLabel");
+    const floatLayer = document.getElementById("floatLayer");
+    const confettiLayer = document.getElementById("confetti");
+
+    const soundBtn = document.getElementById("soundBtn");
+    const motionBtn = document.getElementById("motionBtn");
+
+    const swatch = document.getElementById("swatch");
+    const moodName = document.getElementById("moodName");
+    const moodLine = document.getElementById("moodLine");
+    const intensity = document.getElementById("intensity");
+    const intVal = document.getElementById("intVal");
+    const chips = document.getElementById("chips");
+
+    const note = document.getElementById("note");
+    const fillNote = document.getElementById("fillNote");
+    const randomBtn = document.getElementById("randomBtn");
+
+    const saveBtn = document.getElementById("saveBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const shareBtn = document.getElementById("shareBtn");
+
+    const historyEl = document.getElementById("history");
+    const emptyEl = document.getElementById("empty");
+    const clearAll = document.getElementById("clearAll");
+
+    const kofiLink = document.getElementById("kofiLink");
+    const picksLink = document.getElementById("picksLink");
+
+    const toastEl = document.getElementById("toast");
+
+    // Set your links here
+    kofiLink.href = "https://ko-fi.com/pinkglow";
+    picksLink.href = "PASTE_YOUR_SELFCARE_PICKS_LINK";
+
+    // State
+    let soundOn = true;
+    let motionOn = true;
+    let selectedMood = MOODS[0];
+
+    // Utils
+    function formatDate(d){
+      return d.toLocaleDateString(undefined, { weekday:"long", year:"numeric", month:"long", day:"numeric" });
+    }
+    function loadJSON(key, fallback){
+      try{ const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }catch{ return fallback; }
+    }
+    function saveJSON(key, value){
+      try{ localStorage.setItem(key, JSON.stringify(value)); }catch{}
+    }
+    function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function toast(msg){
+      toastEl.textContent = msg;
+      toastEl.style.opacity = "1";
+      toastEl.style.transform = "translateX(-50%) translateY(-2px)";
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => {
+        toastEl.style.opacity = "0";
+        toastEl.style.transform = "translateX(-50%) translateY(0)";
+      }, 1200);
+    }
+
+    // Sound: tiny WebAudio blip
+    let audioCtx;
+    function blip(freq=740){
+      if(!soundOn) return;
+      try{
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "sine";
+        o.frequency.value = freq;
+        g.gain.value = 0.0001;
+        o.connect(g); g.connect(audioCtx.destination);
+
+        const t = audioCtx.currentTime;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.07, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+
+        o.start(t);
+        o.stop(t + 0.14);
+      }catch{}
+    }
+
+    // Confetti
+    function confettiBurst(){
+      if(!motionOn) return;
+      const colors = ["#ff4fa1","#ff7bc0","#ffd1e6","#f7b0ff","#ffffff","#ffb3d6","#b7ffd6","#a7d7ff"];
+      const n = 26;
+      for(let i=0;i<n;i++){
+        const el = document.createElement("div");
+        el.className = "conf";
+        el.style.setProperty("--x", (Math.random()*100).toFixed(2)+"vw");
+        el.style.setProperty("--c", colors[Math.floor(Math.random()*colors.length)]);
+        el.style.setProperty("--rot", (Math.random()*180-90).toFixed(1)+"deg");
+        el.style.setProperty("--dx", (Math.random()*240-120).toFixed(1)+"px");
+        el.style.setProperty("--t", (0.9+Math.random()*0.9).toFixed(2)+"s");
+        confettiLayer.appendChild(el);
+        setTimeout(()=> el.remove(), 2200);
+      }
+    }
+
+    // Floaties
+    function spawnFloaties(){
+      floatLayer.innerHTML = "";
+      if(!motionOn) return;
+      const count = Math.min(22, Math.max(14, Math.floor(window.innerWidth / 60)));
+      for(let i=0;i<count;i++){
+        const el = document.createElement("div");
+        el.className = "float";
+        el.textContent = FLOAT_EMOJIS[Math.floor(Math.random()*FLOAT_EMOJIS.length)];
+        el.style.setProperty("--x", (Math.random()*100).toFixed(2)+"vw");
+        el.style.setProperty("--s", (14+Math.random()*20).toFixed(1)+"px");
+        el.style.setProperty("--o", (0.18+Math.random()*0.28).toFixed(2));
+        el.style.setProperty("--b", (Math.random()<0.25 ? (0.6+Math.random()*0.8).toFixed(1) : "0")+"px");
+        el.style.setProperty("--r", (Math.random()*90-45).toFixed(1)+"deg");
+        el.style.setProperty("--d", (10+Math.random()*10).toFixed(2)+"s");
+        el.style.setProperty("--drift", (Math.random()*160-80).toFixed(1)+"px");
+        el.style.animationDelay = (-Math.random()*10).toFixed(2)+"s";
+        floatLayer.appendChild(el);
+      }
+    }
+
+    // Color helpers
+    function hexToRgb(hex){
+      const h = hex.replace("#","");
+      const full = h.length === 3 ? h.split("").map(c=>c+c).join("") : h;
+      const n = parseInt(full, 16);
+      return { r:(n>>16)&255, g:(n>>8)&255, b:n&255 };
+    }
+    function rgbToHex({r,g,b}){
+      const to = (x)=> x.toString(16).padStart(2,"0");
+      return "#"+to(r)+to(g)+to(b);
+    }
+    function mix(a,b,t){
+      return {
+        r: Math.round(a.r + (b.r-a.r)*t),
+        g: Math.round(a.g + (b.g-a.g)*t),
+        b: Math.round(a.b + (b.b-a.b)*t)
+      };
+    }
+    function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+    function lighten(hex, amt){ // amt: 0..1 mixes with white
+      const c = hexToRgb(hex);
+      return rgbToHex(mix(c, {r:255,g:255,b:255}, clamp01(amt)));
+    }
+    function deepen(hex, amt){ // amt: 0..1 mixes with dark
+      const c = hexToRgb(hex);
+      return rgbToHex(mix(c, {r:58,g:24,b:44}, clamp01(amt)));
+    }
+
+    function applyMood(){
+      const v = Number(intensity.value);
+      intVal.textContent = String(v);
+
+      const t = v / 100; // 0 calm -> 1 intense
+      // Build a gradient from base colors, adjusting by intensity
+      const c1 = deepen(selectedMood.base[0], t*0.35);
+      const c2 = lighten(selectedMood.base[1], (1-t)*0.30);
+      const c3 = deepen(selectedMood.base[2], t*0.20);
+
+      swatch.style.background = `linear-gradient(135deg, ${c1}, ${c2}, ${c3})`;
+      moodName.textContent = selectedMood.name;
+      moodLine.textContent = selectedMood.line;
+
+      // little blip
+      blip(700 + Math.round(t*220));
+    }
+
+    function setActiveChip(key){
+      [...chips.querySelectorAll(".chip")].forEach(btn=>{
+        btn.classList.toggle("active", btn.dataset.key === key);
+      });
+    }
+
+    function buildChips(){
+      chips.innerHTML = "";
+      MOODS.forEach(m=>{
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.textContent = m.name;
+        b.dataset.key = m.key;
+        b.addEventListener("click", ()=>{
+          selectedMood = m;
+          setActiveChip(m.key);
+          applyMood();
+          if(soundOn) blip(820);
+        });
+        chips.appendChild(b);
+      });
+      setActiveChip(selectedMood.key);
+    }
+
+    function gentleSentence(){
+      const starter = pick(NOTE_STARTERS);
+      const mood = selectedMood.name.toLowerCase();
+      const add = pick([
+        "and I’m allowed to take it slowly.",
+        "and I’m trying to be kind to myself.",
+        "and I don’t have to fix it all right now.",
+        "and I can choose one tiny next step.",
+        "and this feeling can move through me.",
+        "and I’m safe to rest a little."
+      ]);
+      return `${starter} ${mood} (intensity ${intVal.textContent}/100), ${add}`;
+    }
+
+    async function copyText(text){
+      try{
+        await navigator.clipboard.writeText(text);
+        toast("Copied 💞");
+        blip(840);
+      }catch{
+        toast("Copy blocked 😿");
+      }
+    }
+
+    function saveCheckin(){
+      const entry = {
+        id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random())),
+        when: new Date().toLocaleString(undefined, { month:"short", day:"2-digit", hour:"2-digit", minute:"2-digit" }),
+        moodKey: selectedMood.key,
+        moodName: selectedMood.name,
+        line: selectedMood.line,
+        intensity: Number(intensity.value),
+        colors: [...selectedMood.base],
+        note: note.value.trim()
+      };
+      const hist = loadJSON(STORAGE.history, []);
+      hist.push(entry);
+      saveJSON(STORAGE.history, hist.slice(-60));
+      renderHistory();
+      toast("Saved ✨");
+      confettiBurst();
+      blip(920);
+    }
+
+    function renderHistory(){
+      const hist = loadJSON(STORAGE.history, []);
+      historyEl.innerHTML = "";
+      emptyEl.style.display = hist.length ? "none" : "block";
+
+      hist.slice().reverse().forEach(e=>{
+        const li = document.createElement("li");
+        li.className = "entry";
+
+        const left = document.createElement("div");
+        const p = document.createElement("p");
+        p.textContent = `${e.moodName} • ${e.intensity}/100`;
+
+        const small = document.createElement("small");
+        small.textContent = `${e.when} • ${e.note ? e.note.slice(0,70)+(e.note.length>70?"…":"") : "no note"}`;
+
+        const dotline = document.createElement("div");
+        dotline.className = "dotchip";
+        const dot = document.createElement("span");
+        dot.className = "colorDot";
+        dot.style.setProperty("--c", e.colors?.[0] || "#ff4fa1");
+        const txt = document.createElement("span");
+        txt.textContent = e.line || "";
+        dotline.appendChild(dot);
+        dotline.appendChild(txt);
+
+        left.appendChild(p);
+        left.appendChild(small);
+        left.appendChild(dotline);
+
+        const btns = document.createElement("div");
+        btns.className = "entryBtns";
+
+        const use = document.createElement("button");
+        use.className = "mini";
+        use.type = "button";
+        use.textContent = "✨";
+        use.title = "Load";
+        use.onclick = () => {
+          const m = MOODS.find(x=>x.key===e.moodKey) || MOODS[0];
+          selectedMood = m;
+          intensity.value = String(e.intensity ?? 50);
+          note.value = e.note || "";
+          setActiveChip(m.key);
+          applyMood();
+          toast("Loaded 💗");
+          window.scrollTo({top:0, behavior:"smooth"});
+        };
+
+        const del = document.createElement("button");
+        del.className = "mini";
+        del.type = "button";
+        del.textContent = "🗑️";
+        del.title = "Delete";
+        del.onclick = () => {
+          const next = loadJSON(STORAGE.history, []).filter(x=>x.id !== e.id);
+          saveJSON(STORAGE.history, next);
+          renderHistory();
+          toast("Deleted 🧹");
+        };
+
+        btns.appendChild(use);
+        btns.appendChild(del);
+
+        li.appendChild(left);
+        li.appendChild(btns);
+        historyEl.appendChild(li);
+      });
+    }
+
+    async function copyCheckin(){
+      const v = Number(intensity.value);
+      const text =
+`PinkGlow Mood Check-In ✨
+Mood: ${selectedMood.name} (${v}/100)
+Note: ${note.value.trim() || "—"}
+Date: ${formatDate(new Date())}`;
+      await copyText(text);
+    }
+
+    async function copyLink(){
+      await copyText(location.href);
+      toast("Link copied 🔗");
+    }
+
+    function loadSettings(){
+      const s = loadJSON(STORAGE.settings, {soundOn:true, motionOn:true});
+      soundOn = !!s.soundOn;
+      motionOn = !!s.motionOn;
+
+      soundBtn.setAttribute("aria-pressed", String(soundOn));
+      motionBtn.setAttribute("aria-pressed", String(motionOn));
+
+      soundBtn.textContent = soundOn ? "🔊 Sound" : "🔇 Sound";
+      motionBtn.textContent = motionOn ? "💫 Motion" : "🫧 Motion";
+
+      if(!motionOn){ floatLayer.innerHTML=""; confettiLayer.innerHTML=""; }
+      else spawnFloaties();
+    }
+    function saveSettings(){
+      saveJSON(STORAGE.settings, {soundOn, motionOn});
+    }
+
+    // Wire up
+    intensity.addEventListener("input", applyMood);
+
+    fillNote.addEventListener("click", ()=>{
+      const s = gentleSentence();
+      note.value = s;
+      toast("Added 🫧");
+      blip(820);
+    });
+
+    randomBtn.addEventListener("click", ()=>{
+      selectedMood = pick(MOODS);
+      intensity.value = String(Math.floor(Math.random()*61)+20); // 20..80
+      setActiveChip(selectedMood.key);
+      applyMood();
+      toast("New mood 🎨");
+      confettiBurst();
+    });
+
+    saveBtn.addEventListener("click", saveCheckin);
+    copyBtn.addEventListener("click", copyCheckin);
+    shareBtn.addEventListener("click", copyLink);
+
+    clearAll.addEventListener("click", ()=>{
+      saveJSON(STORAGE.history, []);
+      renderHistory();
+      toast("History cleared 🧹");
+    });
+
+    soundBtn.addEventListener("click", ()=>{
+      soundOn = !soundOn;
+      soundBtn.setAttribute("aria-pressed", String(soundOn));
+      soundBtn.textContent = soundOn ? "🔊 Sound" : "🔇 Sound";
+      saveSettings();
+      toast(soundOn ? "Sound on ✨" : "Sound off 🫧");
+      if(soundOn) blip(820);
+    });
+
+    motionBtn.addEventListener("click", ()=>{
+      motionOn = !motionOn;
+      motionBtn.setAttribute("aria-pressed", String(motionOn));
+      motionBtn.textContent = motionOn ? "💫 Motion" : "🫧 Motion";
+      saveSettings();
+      toast(motionOn ? "Motion on 💞" : "Motion off 🌙");
+      spawnFloaties();
+    });
+
+    window.addEventListener("resize", spawnFloaties);
+
+    // Init
+    (function init(){
+      todayLabel.textContent = formatDate(new Date());
+      loadSettings();
+      buildChips();
+      // start on a gentle default
+      selectedMood = MOODS[0];
+      intensity.value = "50";
+      applyMood();
+      renderHistory();
+      spawnFloaties();
+    })();
+  </script>
+</body>
+</html>
